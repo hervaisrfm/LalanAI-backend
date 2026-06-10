@@ -22,4 +22,10 @@ export class Utilisateur {
 
   @Column({ nullable: true })
   photoProfil: string;
+
+  @Column({ nullable: true })
+  photoFace: string;
+
+  @Column({ type: 'simple-json', nullable: true })
+  faceEncoding: number[];
 }

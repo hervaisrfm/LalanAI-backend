@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './database/database.module';
 import { UtilisateurModule } from './utilisateur/utilisateur.module';
 import { AuthModule } from './auth/auth.module';
+import { FaceAuthModule } from './face-auth/face-auth.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { AuthModule } from './auth/auth.module';
     AuthModule,
     DatabaseModule,
     UtilisateurModule,
+    FaceAuthModule,
   ],
 })
 export class AppModule {}

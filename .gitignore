@@ -27,6 +27,7 @@ lerna-debug.log*
 *.launch
 .settings/
 *.sublime-workspace
+/faces-db
 
 # IDE - VSCode
 .vscode/*
