@@ -17,6 +17,7 @@ export class FaceAuthService {
   constructor(
     @InjectRepository(Utilisateur)
     private readonly utilisateurRepository: Repository<Utilisateur>,
+
     private readonly jwtService: JwtService,
   ) {}
 
@@ -53,7 +54,7 @@ export class FaceAuthService {
   }
 
   // ======================
-  // LOGIN FACE
+  // LOGIN FACE (FIXED)
   // ======================
   async loginFace(file: Express.Multer.File) {
     const users = await this.utilisateurRepository.find({
@@ -62,31 +63,38 @@ export class FaceAuthService {
 
     const result = await FaceMatchUtil.verifyFace(file.path, users);
 
+    console.log('FACE RESULT:', result);
+
     if (!result.matched) {
       throw new UnauthorizedException('Visage non reconnu');
     }
 
-    const user = await this.utilisateurRepository.findOne({
-      where: { id: result.userId },
-    });
+    if (!result.userId) {
+      throw new BadRequestException('userId manquant depuis Face API');
+    }
+
+    // 🔥 FIX IMPORTANT : éviter findOne (source bug possible)
+    const user = users.find((u) => u.id === result.userId);
 
     if (!user) {
       throw new NotFoundException('Utilisateur introuvable');
     }
 
     // 🔐 JWT
+    const access_token = this.jwtService.sign({
+      sub: user.id,
+      email: user.email,
+    });
+
     const payload = {
       sub: user.id,
       email: user.email,
     };
-
-    const access_token = this.jwtService.sign(payload);
-
-    // 🔥 CLEAN USER (sans données sensibles)
+    // 🔥 CLEAN USER (NE JAMAIS EXPOSER SENSIBLE DATA)
     const { password, faceEncoding, photoFace, ...safeUser } = user;
 
     return {
-      access_token,
+      access_token: this.jwtService.sign(payload),
       user: safeUser,
     };
   }
