@@ -10,6 +10,7 @@ import { Repository } from 'typeorm';
 import { Utilisateur } from './entities/utilisateur.entity';
 import { CreateUtilisateurDto } from './dto/create-utilisateur.dto';
 import { UpdateUtilisateurDto } from './dto/update-utilisateur.dto';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UtilisateurService {
@@ -18,11 +19,13 @@ export class UtilisateurService {
     private readonly userRepo: Repository<Utilisateur>,
   ) {}
 
-  // 📌 CREATE
   async create(dto: CreateUtilisateurDto, photo?: string) {
     try {
+      const hashedPassword = await bcrypt.hash(dto.password, 10);
+
       const user = this.userRepo.create({
         ...dto,
+        password: hashedPassword, // 🔥 HASH ICI
         photoProfil: photo,
       });
 
@@ -46,6 +49,10 @@ export class UtilisateurService {
     const user = await this.findOne(id);
 
     try {
+      if (dto.password) {
+        dto.password = await bcrypt.hash(dto.password, 10);
+      }
+
       Object.assign(user, {
         ...dto,
         ...(photo && { photoProfil: photo }),
