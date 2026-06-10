@@ -4,6 +4,7 @@ import { DatabaseModule } from './database/database.module';
 import { UtilisateurModule } from './utilisateur/utilisateur.module';
 import { FaceAuthModule } from './face-auth/face-auth.module';
 import { AuthModule } from './auth/auth.module';
+import { ChatModule } from './chats/chats.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { AuthModule } from './auth/auth.module';
     DatabaseModule,
     UtilisateurModule,
     FaceAuthModule,
+    ChatModule,
   ],
 })
 export class AppModule {}
