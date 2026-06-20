@@ -2,7 +2,7 @@
 /dist
 /node_modules
 /build
-
+/uploads
 # Logs
 logs
 *.log
@@ -18,7 +18,7 @@ lerna-debug.log*
 # Tests
 /coverage
 /.nyc_output
-
+/face-python/venv
 # IDEs and editors
 /.idea
 .project
@@ -27,6 +27,7 @@ lerna-debug.log*
 *.launch
 .settings/
 *.sublime-workspace
+/faces-db
 
 # IDE - VSCode
 .vscode/*
