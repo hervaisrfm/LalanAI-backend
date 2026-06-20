@@ -1,31 +1,62 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+// src/utilisateur/entities/utilisateur.entity.ts
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  ManyToOne,
+  JoinColumn,
+  OneToMany,
+} from 'typeorm';
+import { Role } from '../../common/enums/role.enum';
+import { Ville } from '../../villes/entities/ville.entity';
+import { Incident } from '../../incidents/entities/incident.entity';
+import { ItineraireFavori } from '../../itineraire-favori/entities/itineraire-favori.entity';
+import { Notification } from '../../notifications/entities/notification.entity';
+import { RechercheTrajet } from '../../recherche-trajet/entities/recherche-trajet.entity';
 
-@Entity()
+@Entity('utilisateurs')
 export class Utilisateur {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+  @PrimaryGeneratedColumn('increment')
+  id: number;
 
-  @Column()
+  @Column({ length: 100 })
   nom: string;
 
-  @Column({ unique: true })
+  @Column({ length: 100 })
+  prenom: string;
+
+  @Column({ unique: true, length: 255 })
   email: string;
 
-  @Column()
-  password: string;
+  @Column({ name: 'mot_de_passe', length: 255, select: false })
+  mot_de_passe: string;
 
-  @Column({ unique: true, nullable: true })
-  telephone: string;
+  @Column({ type: 'enum', enum: Role, default: Role.USER })
+  role: Role;
 
-  @Column({ nullable: true })
-  adresse: string;
+  @Column({ name: 'ville_id', nullable: true })
+  ville_id: number | null;
 
-  @Column({ nullable: true })
-  photoProfil: string;
+  @ManyToOne(() => Ville, (ville) => ville.utilisateurs, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({ name: 'ville_id' })
+  ville: Ville | null;
 
-  @Column({ nullable: true })
-  photoFace: string;
+  @CreateDateColumn({ name: 'date_creation' })
+  date_creation: Date;
 
-  @Column({ type: 'simple-json', nullable: true })
-  faceEncoding: number[];
+  @OneToMany(() => Incident, (incident) => incident.utilisateur)
+  incidents: Incident[];
+
+  @OneToMany(() => ItineraireFavori, (itineraire) => itineraire.utilisateur)
+  itineraireFavoris: ItineraireFavori[];
+
+  @OneToMany(() => Notification, (notification) => notification.utilisateur)
+  notifications: Notification[];
+
+  @OneToMany(() => RechercheTrajet, (recherche) => recherche.utilisateur)
+  recherches: RechercheTrajet[];
 }
