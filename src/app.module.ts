@@ -15,6 +15,7 @@ import { RechercheTrajetModule } from './recherche-trajet/recherche-trajet.modul
 import { PredictionTraficModule } from './prediction-trafic/prediction-trafic.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { TrafficModule } from './traffic/traffic.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     NotificationsModule,
     RechercheTrajetModule,
     PredictionTraficModule,
+    TrafficModule,
   ],
   providers: [
     {

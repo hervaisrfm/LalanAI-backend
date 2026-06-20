@@ -12,7 +12,7 @@ video_task = None
 
 
 # =========================
-# MODE IMAGE
+# MODE IMAGE (existant)
 # =========================
 @router.post("")
 async def analyze_traffic(
@@ -20,12 +20,8 @@ async def analyze_traffic(
     image: UploadFile = File(...),
 ):
     """
-    Analyse une image envoyée depuis une caméra/mobile.
+    Analyse une image envoyée depuis caméra/mobile.
     """
-
-    if not camera_id:
-        raise HTTPException(status_code=400, detail="camera_id requis")
-
     if not image.content_type or not image.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Le fichier doit être une image")
 
@@ -61,14 +57,11 @@ async def analyze_traffic(
 # MODE VIDEO WEBCAM
 # =========================
 @router.post("/start-video")
-async def start_video(camera_id: str = Form(...)):
+async def start_video():
     """
-    Démarre l'analyse temps réel pour une caméra spécifique.
+    Démarre l'analyse temps réel via webcam.
     """
     global video_task
-
-    if not camera_id:
-        raise HTTPException(status_code=400, detail="camera_id requis")
 
     if video_task and not video_task.done():
         raise HTTPException(
@@ -77,32 +70,27 @@ async def start_video(camera_id: str = Form(...)):
         )
 
     video_task = asyncio.create_task(
-        video_service.start(camera_id=camera_id)
+        video_service.start(camera_id="CAM_001")
     )
 
     return {
         "message": "Analyse vidéo démarrée",
-        "camera_id": camera_id
+        "camera_id": "CAM_001"
     }
 
 
-# =========================
-# STOP VIDEO WEBCAM
-# =========================
 @router.post("/stop-video")
-async def stop_video(camera_id: str = Form(...)):
+async def stop_video():
+    """
+    Stoppe l'analyse vidéo.
+    """
     global video_task
 
-    if not camera_id:
-        raise HTTPException(status_code=400, detail="camera_id requis")
-
-    video_service.stop()  # ❌ pas de param
+    video_service.stop()
 
     if video_task:
         video_task.cancel()
-        video_task = None
 
     return {
-        "message": "Analyse vidéo arrêtée",
-        "camera_id": camera_id
+        "message": "Analyse vidéo arrêtée"
     }
