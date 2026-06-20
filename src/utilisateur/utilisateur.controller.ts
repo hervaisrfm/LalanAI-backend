@@ -1,3 +1,6 @@
+/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+/* eslint-disable @typescript-eslint/no-unsafe-argument */
+// src/utilisateur/utilisateur.controller.ts
 import {
   Controller,
   Get,
@@ -6,85 +9,79 @@ import {
   Param,
   Delete,
   Put,
-  UploadedFile,
-  UseInterceptors,
-  ParseUUIDPipe,
   UseGuards,
+  Request,
+  ParseIntPipe,
 } from '@nestjs/common';
-
-import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiConsumes, ApiBody, ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
-
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { UtilisateurService } from './utilisateur.service';
 import { CreateUtilisateurDto } from './dto/create-utilisateur.dto';
 import { UpdateUtilisateurDto } from './dto/update-utilisateur.dto';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { Role } from '../common/enums/role.enum';
 
 @ApiTags('Utilisateurs')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('utilisateurs')
 export class UtilisateurController {
   constructor(private readonly service: UtilisateurService) {}
 
   @Post()
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({ type: CreateUtilisateurDto })
-  @UseInterceptors(
-    FileInterceptor('photoProfil', {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (req, file, cb) => {
-          const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
-          cb(null, unique + extname(file.originalname));
-        },
-      }),
-    }),
-  )
-  create(
-    @Body() dto: CreateUtilisateurDto,
-    @UploadedFile() file: Express.Multer.File,
-  ) {
-    const photoPath = file ? file.filename : undefined;
-    return this.service.create(dto, photoPath);
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Créer un utilisateur (Admin uniquement)' })
+  @ApiResponse({ status: 201, description: 'Utilisateur créé avec succès' })
+  @ApiResponse({ status: 409, description: 'Email déjà utilisé' })
+  create(@Body() dto: CreateUtilisateurDto) {
+    return this.service.create(dto);
   }
 
   @Get()
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Obtenir tous les utilisateurs (Admin uniquement)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Utilisateurs récupérés avec succès',
+  })
   findAll() {
     return this.service.findAll();
   }
 
   @Get(':id')
-  findOne(@Param('id', new ParseUUIDPipe()) id: string) {
+  @ApiOperation({ summary: 'Obtenir un utilisateur par ID' })
+  @ApiResponse({ status: 200, description: 'Utilisateur récupéré avec succès' })
+  @ApiResponse({ status: 404, description: 'Utilisateur non trouvé' })
+  findOne(@Param('id', ParseIntPipe) id: number) {
     return this.service.findOne(id);
   }
 
   @Put(':id')
-  @ApiConsumes('multipart/form-data')
-  @UseInterceptors(
-    FileInterceptor('photoProfil', {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (req, file, cb) => {
-          const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
-          cb(null, unique + extname(file.originalname));
-        },
-      }),
-    }),
-  )
+  @ApiOperation({ summary: 'Mettre à jour un utilisateur' })
+  @ApiResponse({
+    status: 200,
+    description: 'Utilisateur mis à jour avec succès',
+  })
+  @ApiResponse({ status: 404, description: 'Utilisateur non trouvé' })
   update(
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUtilisateurDto,
-    @UploadedFile() file: Express.Multer.File,
+    @Request() req: any,
   ) {
-    const photoPath = file ? file.filename : undefined;
-    return this.service.update(id, dto, photoPath);
+    return this.service.update(id, dto, req.user);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.service.remove(id);
+  @ApiOperation({ summary: 'Supprimer un utilisateur' })
+  @ApiResponse({ status: 200, description: 'Utilisateur supprimé avec succès' })
+  @ApiResponse({ status: 404, description: 'Utilisateur non trouvé' })
+  remove(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+    return this.service.remove(id, req.user);
   }
 }

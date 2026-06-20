@@ -1,34 +1,41 @@
+// src/main.ts
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { NestExpressApplication } from '@nestjs/platform-express';
-import { join } from 'path';
+import { ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  app.setGlobalPrefix('api/v1');
+  try {
+    const app = await NestFactory.create(AppModule);
 
-  app.useStaticAssets(join(__dirname, '..', 'uploads'), {
-    prefix: '/uploads/',
-  });
-  const config = new DocumentBuilder()
-    .setTitle('Hackathon API')
-    .setDescription('API documentation NestJS')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
+    app.setGlobalPrefix('api/v1');
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api-docs', app, document);
+    app.enableCors();
 
-  await app.listen(process.env.PORT ?? 3000);
+    const config = new DocumentBuilder()
+      .setTitle('Hackathon Transport API')
+      .setDescription('API documentation for urban transport assistant')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
 
-  console.log(
-    `Server running on: http://localhost:${process.env.PORT ?? 3000}`,
-  );
-  console.log(
-    ` Swagger: http://localhost:${process.env.PORT ?? 3000}/api-docs`,
-  );
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api-docs', app, document);
+
+    const port = process.env.PORT ?? 3000;
+    await app.listen(port);
+
+    console.log(`🚀 Server running on: http://localhost:${port}`);
+    console.log(`📚 Swagger: http://localhost:${port}/api-docs`);
+  } catch (error) {
+    console.error('❌ Error starting server:', error);
+  }
 }
-
 bootstrap();
